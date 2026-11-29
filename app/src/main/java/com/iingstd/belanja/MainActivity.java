@@ -87,7 +87,8 @@ public class MainActivity extends Activity {
         }).setNegativeButton("Batal",null).show();
     }
     private String receiptBody(){StringBuilder b=new StringBuilder();for(String line:draft().split("\\r?\\n",-1)){String clean=line.replaceAll("[\\p{Cntrl}]"," ");if(clean.trim().isEmpty()){b.append('\n');continue;}for(String part:wrapReceipt(clean,32))b.append(part).append('\n');}return b.toString();}
-    private void previewReceipt(){if(draft().isEmpty()){message("Catatan masih kosong.");return;}TextView t=new TextView(this);t.setTypeface(Typeface.MONOSPACE);t.setTextColor(Color.BLACK);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setText("              STD\n         DAFTAR BELANJA\n--------------------------------\n"+receiptBody()+"--------------------------------\nTOTAL Rp: __________________\n");ScrollView sc=new ScrollView(this);sc.addView(t);new AlertDialog.Builder(this).setTitle("Pratinjau 58 mm").setView(sc).setNegativeButton("Tutup",null).setPositiveButton("Cetak",(d,w)->printReceipt()).show();}
+    private String receiptTime(){return new SimpleDateFormat("dd-MM-yyyy HH:mm",new Locale("id","ID")).format(new Date());}
+    private void previewReceipt(){if(draft().isEmpty()){message("Catatan masih kosong.");return;}TextView t=new TextView(this);t.setTypeface(Typeface.MONOSPACE);t.setTextColor(Color.BLACK);t.setPadding(dp(12),dp(12),dp(12),dp(12));t.setText("              STD\n         DAFTAR BELANJA\n"+receiptTime()+"\n--------------------------------\n"+receiptBody()+"--------------------------------\nTOTAL Rp: __________________\n");ScrollView sc=new ScrollView(this);sc.addView(t);new AlertDialog.Builder(this).setTitle("Pratinjau 58 mm").setView(sc).setNegativeButton("Tutup",null).setPositiveButton("Cetak",(d,w)->printReceipt()).show();}
     private void printReceipt(){
         if(draft().isEmpty()){message("Tulis daftar belanja dahulu.");return;}
         if(printerMac.isEmpty()){choosePrinter();return;}
@@ -113,7 +114,7 @@ public class MainActivity extends Activity {
         ByteArrayOutputStream out=new ByteArrayOutputStream();
         try{
             out.write(new byte[]{0x1b,0x40,0x1b,0x61,0x01,0x1b,0x45,0x01,0x1d,0x21,0x10});
-            write(out,"STD\n");out.write(new byte[]{0x1d,0x21,0x00});write(out,"DAFTAR BELANJA\n");
+            write(out,"STD\n");out.write(new byte[]{0x1d,0x21,0x00});write(out,"DAFTAR BELANJA\n");write(out,receiptTime()+"\n");
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x61,0x00,0x1b,0x33,24});
             write(out,"--------------------------------\n");out.write(new byte[]{0x1b,0x45,0x01});write(out,receiptBody());out.write(new byte[]{0x1b,0x45,0x00});write(out,"--------------------------------\n");
             out.write(new byte[]{0x1b,0x45,0x01});write(out,"TOTAL Rp: __________________\n");
