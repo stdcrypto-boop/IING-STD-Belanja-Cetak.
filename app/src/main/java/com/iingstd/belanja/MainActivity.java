@@ -41,8 +41,9 @@ public class MainActivity extends Activity {
     private Button button(String label){Button b=new Button(this);b.setText(label);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackground(shape(green));return b;}
     private void render(){
         root=column();root.setBackgroundColor(bg);root.setPadding(dp(16),dp(12),dp(16),dp(12));setContentView(root);
+        root.setOnApplyWindowInsetsListener((v,insets)->{int top=insets.getSystemWindowInsetTop(),bottom=insets.getSystemWindowInsetBottom();v.setPadding(dp(16),dp(12)+top,dp(16),dp(20)+bottom);return insets;});root.requestApplyInsets();
         TextView title=text("STD Belanja",26,true);title.setTextColor(green);root.addView(title);
-        note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xffb6c5ce);note.setTextSize(19);
+        note=new EditText(this);note.setTextColor(Color.WHITE);note.setHintTextColor(0xffb6c5ce);note.setTextSize(19);note.setTypeface(null,Typeface.BOLD);
         note.setGravity(Gravity.TOP|Gravity.LEFT);note.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         note.setSingleLine(false);note.setHorizontallyScrolling(false);note.setPadding(dp(14),dp(12),dp(14),dp(12));note.setBackground(shape(panel));
         note.setHint("Gula 1 Kg\nMinyak sayur 1/2 Kg\nBeras 2 Kg");
@@ -114,7 +115,7 @@ public class MainActivity extends Activity {
             out.write(new byte[]{0x1b,0x40,0x1b,0x61,0x01,0x1b,0x45,0x01,0x1d,0x21,0x10});
             write(out,"STD\n");out.write(new byte[]{0x1d,0x21,0x00});write(out,"DAFTAR BELANJA\n");
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x61,0x00,0x1b,0x33,24});
-            write(out,"--------------------------------\n");write(out,receiptBody());write(out,"--------------------------------\n");
+            write(out,"--------------------------------\n");out.write(new byte[]{0x1b,0x45,0x01});write(out,receiptBody());out.write(new byte[]{0x1b,0x45,0x00});write(out,"--------------------------------\n");
             out.write(new byte[]{0x1b,0x45,0x01});write(out,"TOTAL Rp: __________________\n");
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x32});write(out,"\n\n");
         }catch(IOException ignored){}return out.toByteArray();
