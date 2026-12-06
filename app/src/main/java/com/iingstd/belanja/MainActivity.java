@@ -107,7 +107,14 @@ public class MainActivity extends Activity {
                 socket=device.createRfcommSocketToServiceRecord(SPP);
                 // Printer is already paired; avoid cancelDiscovery(), which requires BLUETOOTH_SCAN on Android 12+.
                 socket.connect();
-                OutputStream out=socket.getOutputStream();out.write(bytes);out.flush();Thread.sleep(500);
+                OutputStream out=socket.getOutputStream();
+                // Small thermal printer buffers need pacing for raster data.
+                for(int offset=0;offset<bytes.length;offset+=128){
+                    out.write(bytes,offset,Math.min(128,bytes.length-offset));
+                    out.flush();
+                    Thread.sleep(45);
+                }
+                Thread.sleep(1800);
             }catch(Exception e){error=e.getClass().getSimpleName()+": "+e.getMessage();}
             finally{if(socket!=null)try{socket.close();}catch(IOException ignored){}}
             final String result=error;runOnUiThread(()->{if(isFinishing())return;progress.dismiss();if(result==null)saveNote(printed);message(result==null?"Data cetak terkirim ke printer. Periksa kertas hasil cetak.":"Gagal mencetak: "+result+". Pastikan printer menyala dan tidak dipakai aplikasi lain.");});
@@ -121,7 +128,7 @@ public class MainActivity extends Activity {
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x61,0x00,0x1b,0x33,24});
             write(out,"--------------------------------\n");out.write(new byte[]{0x1b,0x45,0x01});writeBitmapBody(out,receiptBody());out.write(new byte[]{0x1b,0x45,0x00});write(out,"--------------------------------\n");
             out.write(new byte[]{0x1b,0x45,0x01});write(out,"TOTAL Rp: __________________\n");
-            out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x32});write(out,"\n\n");
+            out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x32});write(out,"\n\n\n\n");
         }catch(IOException ignored){}return out.toByteArray();
     }
     // 58 mm ESC/POS: 384 dots, rasterize each line to keep memory bounded.
