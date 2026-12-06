@@ -7,6 +7,9 @@ import android.bluetooth.*;
 import android.content.*;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.*;
@@ -116,10 +119,39 @@ public class MainActivity extends Activity {
             out.write(new byte[]{0x1b,0x40,0x1b,0x61,0x01,0x1b,0x45,0x01,0x1d,0x21,0x10});
             write(out,"STD\n");out.write(new byte[]{0x1d,0x21,0x00});write(out,"DAFTAR BELANJA\n");write(out,receiptTime()+"\n");
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x61,0x00,0x1b,0x33,24});
-            write(out,"--------------------------------\n");out.write(new byte[]{0x1b,0x45,0x01});write(out,receiptBody());out.write(new byte[]{0x1b,0x45,0x00});write(out,"--------------------------------\n");
+            write(out,"--------------------------------\n");out.write(new byte[]{0x1b,0x45,0x01});writeBitmapBody(out,receiptBody());out.write(new byte[]{0x1b,0x45,0x00});write(out,"--------------------------------\n");
             out.write(new byte[]{0x1b,0x45,0x01});write(out,"TOTAL Rp: __________________\n");
             out.write(new byte[]{0x1b,0x45,0x00,0x1b,0x32});write(out,"\n\n");
         }catch(IOException ignored){}return out.toByteArray();
+    }
+    // 58 mm ESC/POS: 384 dots, rasterize each line to keep memory bounded.
+    private void writeBitmapBody(ByteArrayOutputStream out,String body)throws IOException{
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(Color.BLACK);
+        p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
+        p.setTextSize(24f);
+        final int width=384, stride=48, height=32;
+        String[] lines=body.split("\\n",-1);
+        for(int i=0;i<lines.length-1;i++){
+            String line=lines[i];
+            p.setTextSize(24f);
+            float measured=p.measureText(line);
+            if(measured>width-8)p.setTextSize(24f*(width-8)/measured);
+            Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
+            try{
+                Canvas c=new Canvas(bitmap);
+                c.drawColor(Color.WHITE);
+                c.drawText(line,2,24,p);
+                byte[] raster=new byte[stride*height];
+                int[] pixels=new int[width*height];
+                bitmap.getPixels(pixels,0,width,0,0,width,height);
+                for(int y=0;y<height;y++)for(int x=0;x<width;x++)
+                    if(Color.red(pixels[y*width+x])<160)
+                        raster[y*stride+x/8]|=(byte)(0x80>>(x%8));
+                out.write(new byte[]{0x1d,0x76,0x30,0x00,(byte)stride,0,(byte)height,0});
+                out.write(raster);
+            }finally{bitmap.recycle();}
+        }
     }
     private ArrayList<String> wrapReceipt(String value,int max){
         ArrayList<String> lines=new ArrayList<>();
