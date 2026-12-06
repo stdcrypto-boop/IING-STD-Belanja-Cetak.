@@ -136,24 +136,37 @@ public class MainActivity extends Activity {
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         p.setColor(Color.BLACK);
         p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));
-        p.setTextSize(24f);
-        final int width=384, stride=48, height=32;
-        String[] lines=body.split("\\n",-1);
+        p.setTextSize(30f);
+        p.setStyle(Paint.Style.FILL_AND_STROKE);
+        p.setStrokeWidth(0.9f);
+        final int width=384, stride=48, height=40;
+        ArrayList<String> wrapped=new ArrayList<>();
+        for(String original:body.split("\\n",-1)){
+            String remaining=original;
+            while(p.measureText(remaining)>width-12){
+                int end=p.breakText(remaining,true,width-12,null);
+                int space=remaining.lastIndexOf(' ',Math.max(0,end-1));
+                if(space>0)end=space;
+                end=Math.max(1,end);
+                wrapped.add(remaining.substring(0,end));
+                remaining=remaining.substring(end).trim();
+            }
+            wrapped.add(remaining);
+        }
+        String[] lines=wrapped.toArray(new String[0]);
         for(int i=0;i<lines.length-1;i++){
             String line=lines[i];
-            p.setTextSize(24f);
-            float measured=p.measureText(line);
-            if(measured>width-8)p.setTextSize(24f*(width-8)/measured);
+            p.setTextSize(30f);
             Bitmap bitmap=Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888);
             try{
                 Canvas c=new Canvas(bitmap);
                 c.drawColor(Color.WHITE);
-                c.drawText(line,2,24,p);
+                c.drawText(line,4,30,p);
                 byte[] raster=new byte[stride*height];
                 int[] pixels=new int[width*height];
                 bitmap.getPixels(pixels,0,width,0,0,width,height);
                 for(int y=0;y<height;y++)for(int x=0;x<width;x++)
-                    if(Color.red(pixels[y*width+x])<160)
+                    if(Color.red(pixels[y*width+x])<190)
                         raster[y*stride+x/8]|=(byte)(0x80>>(x%8));
                 out.write(new byte[]{0x1d,0x76,0x30,0x00,(byte)stride,0,(byte)height,0});
                 out.write(raster);
